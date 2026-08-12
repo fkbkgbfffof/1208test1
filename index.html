@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+
+<title>Pregnancy Scanner Prototype</title>
+
+<style>
+:root{
+  --purple:#5b2ca0;
+  --purple-dark:#32145f;
+  --purple-light:#8b4ed1;
+  --pink:#f29ac3;
+  --white:#ffffff;
+}
+
+*{
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+  -webkit-tap-highlight-color:transparent;
+}
+
+html,body{
+  width:100%;
+  height:100%;
+  overflow:hidden;
+}
+
+body{
+  font-family:
+    -apple-system,
+    BlinkMacSystemFont,
+    "SF Pro Display",
+    "Helvetica Neue",
+    Arial,
+    sans-serif;
+
+  background:#32145f;
+  touch-action:manipulation;
+}
+
+button{
+  border:0;
+  outline:0;
+  font:inherit;
+}
+
+/* =========================
+   APP
+========================= */
+
+.app{
+  position:relative;
+  width:100%;
+  height:100dvh;
+  min-height:520px;
+  overflow:hidden;
+
+  background:
+    radial-gradient(
+      circle at 50% 20%,
+      rgba(151,91,214,.45),
+      transparent 35%
+    ),
+    radial-gradient(
+      circle at 20% 85%,
+      rgba(242,154,195,.22),
+      transparent 35%
+    ),
+    linear-gradient(
+      180deg,
+      #6c36b2 0%,
+      #4b2389 48%,
+      #32145f 100%
+    );
+}
+
+/* =========================
+   TOP PROGRESS
+========================= */
+
+.top-progress{
+  position:absolute;
+  z-index:50;
+
+  top:max(14px,env(safe-area-inset-top));
+  left:50%;
+
+  width:calc(100% - 36px);
+  max-width:390px;
+  height:8px;
+
+  transform:translateX(-50%);
+
+  overflow:hidden;
+  border-radius:99px;
+
+  background:rgba(255,255,255,.16);
+
+  box-shadow:
+    inset 0 1px 2px rgba(0,0,0,.1),
+    0 3px 12px rgba(0,0,0,.12);
+}
+
+.top-progress::after{
+  content:"";
+
+  position:absolute;
+  top:0;
+  left:-40%;
+
+  width:40%;
+  height:100%;
+
+  border-radius:inherit;
+
+  background:
+    linear-gradient(
+      90deg,
+      #f5a9ca,
+      #ffffff,
+      #d8b8ff
+    );
+
+  opacity:0;
+}
+
+.app.scanning .top-progress::after{
+  opacity:1;
+
+  animation:
+    progressMove
+    1.2s
+    ease-in-out
+    infinite;
+}
+
+@keyframes progressMove{
+  0%{left:-40%}
+  50%{left:100%}
+  100%{left:-40%}
+}
+
+/* =========================
+   SCREENS
+========================= */
+
+.screen{
+  position:absolute;
+  inset:0;
+
+  display:flex;
+  align-items:center;
+  justify-content:center;
+
+  padding:
+    55px 20px
+    calc(25px + env(safe-area-inset-bottom));
+
+  transition:
+    opacity .6s ease,
+    transform .7s cubic-bezier(.2,.8,.2,1),
+    visibility .6s ease;
+}
+
+.scanner-screen{
+  opacity:1;
+  visibility:visible;
+  transform:scale(1);
+}
+
+.result-screen{
+  flex-direction:column;
+
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+
+  transform:scale(1.035);
+
+  background:
+    radial-gradient(
+      circle at 50% 20%,
+      rgba(160,96,220,.48),
+      transparent 38%
+    ),
+    linear-gradient(
+      180deg,
+      #6c36b2,
+      #32145f
+    );
+}
+
+.app.finished .scanner-screen{
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transform:scale(.97);
+}
+
+.app.finished .result-screen{
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto;
+  transform:scale(1);
+}
+
+/* =========================
+   MAIN SCANNER LAYOUT
+========================= */
+
+.scanner-content{
+  width:100%;
+  height:100%;
+
+  display:flex;
+  flex-direction:column;
+
+  align-items:center;
+  justify-content:center;
+
+  gap:24px;
+}
+
+/* =========================
+   HEART
+   SEPARATE FROM SCANNER
+========================= */
+
+.heart-holder{
+  position:relative;
+
+  flex-shrink:0;
+
+  width:min(35vw,145px);
+  aspect-ratio:1;
+
+  overflow:hidden;
+
+  border-radius:34px;
+
+  background:transparent;
+
+  box-shadow:
+    0 25px 60px rgba(24,7,47,.25),
+    0 0 0 7px rgba(255,255,255,.08);
+}
+
+.heart-holder img{
+  display:block;
+
+  width:100%;
+  height:100%;
+
+  object-fit:cover;
+}
+
+.app.scanning .heart-holder{
+  animation:
+    heartbeat
+    1.05s
+    ease-in-out
+    infinite;
+}
+
+@keyframes heartbeat{
+
+  0%,100%{
+    transform:scale(1);
+  }
+
+  14%{
+    transform:scale(1.08);
+  }
+
+  28%{
+    transform:scale(1);
+  }
+
+  42%{
+    transform:scale(1.06);
+  }
+
+  56%{
+    transform:scale(1);
+  }
+}
+
+/* =========================
+   SCANNER
+========================= */
+
+.scanner{
+  position:relative;
+
+  width:min(76vw,315px);
+  aspect-ratio:1;
+
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.scanner-ring{
+  position:absolute;
+  inset:0;
+
+  border-radius:50%;
+
+  border:1px solid rgba(255,255,255,.3);
+
+  background:
+    radial-gradient(
+      circle,
+      rgba(255,255,255,.12),
+      rgba(255,255,255,.03) 52%,
+      transparent 72%
+    );
+
+  box-shadow:
+    0 30px 80px rgba(19,5,40,.28),
+    inset 0 0 50px rgba(255,255,255,.05);
+}
+
+.scanner-ring::before,
+.scanner-ring::after{
+  content:"";
+
+  position:absolute;
+
+  border-radius:50%;
+
+  border:1px solid rgba(255,255,255,.17);
+}
+
+.scanner-ring::before{
+  inset:12%;
+}
+
+.scanner-ring::after{
+  inset:25%;
+}
+
+.app.scanning .scanner-ring{
+  animation:
+    ringRotate
+    7s
+    linear
+    infinite;
+
+  box-shadow:
+    0 0 70px rgba(242,154,195,.25),
+    0 30px 90px rgba(20,5,40,.3);
+}
+
+@keyframes ringRotate{
+  to{
+    transform:rotate(360deg);
+  }
+}
+
+/* =========================
+   WAVES
+========================= */
+
+.wave{
+  position:absolute;
+
+  width:32%;
+  aspect-ratio:1;
+
+  border-radius:50%;
+
+  border:1px solid rgba(255,255,255,.4);
+
+  opacity:0;
+}
+
+.app.scanning .wave{
+  animation:
+    waveOut
+    2s
+    ease-out
+    infinite;
+}
+
+.wave:nth-of-type(2){
+  animation-delay:.35s!important;
+}
+
+.wave:nth-of-type(3){
+  animation-delay:.7s!important;
+}
+
+@keyframes waveOut{
+
+  0%{
+    transform:scale(.4);
+    opacity:.65;
+  }
+
+  100%{
+    transform:scale(2.5);
+    opacity:0;
+  }
+}
+
+/* =========================
+   FINGERPRINT
+========================= */
+
+.fingerprint{
+  position:absolute;
+
+  z-index:10;
+
+  left:50%;
+  top:50%;
+
+  width:38%;
+  aspect-ratio:1;
+
+  transform:translate(-50%,-50%);
+
+  opacity:.78;
+
+  pointer-events:none;
+
+  transition:opacity .35s ease;
+}
+
+.fingerprint svg{
+  width:100%;
+  height:100%;
+
+  fill:none;
+
+  stroke:rgba(255,255,255,.96);
+
+  stroke-width:1.45;
+
+  stroke-linecap:round;
+
+  filter:
+    drop-shadow(
+      0 3px 8px
+      rgba(20,5,40,.3)
+    );
+}
+
+.app.scanning .fingerprint{
+  opacity:.12;
+}
+
+/* =========================
+   TOUCH AREA
+========================= */
+
+.scan-zone{
+  position:absolute;
+  inset:0;
+
+  z-index:25;
+
+  border-radius:50%;
+
+  cursor:pointer;
+}
+
+.scan-zone:active{
+  transform:scale(.975);
+}
+
+/* =========================
+   SCAN PROGRESS
+========================= */
+
+.scan-progress{
+  position:absolute;
+
+  z-index:30;
+
+  left:50%;
+  bottom:-27px;
+
+  width:120px;
+  height:5px;
+
+  transform:translateX(-50%);
+
+  overflow:hidden;
+
+  border-radius:99px;
+
+  background:rgba(255,255,255,.16);
+
+  opacity:0;
+
+  transition:opacity .3s;
+}
+
+.scan-progress span{
+  display:block;
+
+  width:0%;
+  height:100%;
+
+  border-radius:inherit;
+
+  background:
+    linear-gradient(
+      90deg,
+      #f29ac3,
+      #ffffff,
+      #d3b4ff
+    );
+}
+
+.app.scanning .scan-progress{
+  opacity:1;
+}
+
+/* =========================
+   RESULT TITLE
+========================= */
+
+.result-title{
+  width:100%;
+  max-width:360px;
+
+  margin-bottom:26px;
+
+  text-align:center;
+
+  color:#fff;
+
+  font-size:
+    clamp(23px,7vw,32px);
+
+  line-height:1.08;
+
+  font-weight:900;
+
+  letter-spacing:1px;
+
+  text-transform:uppercase;
+
+  opacity:0;
+
+  transform:translateY(14px);
+
+  transition:
+    opacity .6s .1s ease,
+    transform .6s .1s ease;
+}
+
+/* =========================
+   RESULT IMAGE
+========================= */
+
+.result-image{
+  width:min(84vw,360px);
+  max-height:48vh;
+
+  object-fit:cover;
+
+  border-radius:30px;
+
+  box-shadow:
+    0 30px 80px
+      rgba(20,5,40,.35),
+
+    0 0 0 7px
+      rgba(255,255,255,.08);
+
+  opacity:0;
+
+  transform:
+    translateY(20px)
+    scale(.95);
+
+  transition:
+    opacity .65s .22s ease,
+    transform .75s .22s
+      cubic-bezier(.2,.8,.2,1);
+}
+
+.app.finished .result-title{
+  opacity:1;
+  transform:translateY(0);
+}
+
+.app.finished .result-image{
+  opacity:1;
+
+  transform:
+    translateY(0)
+    scale(1);
+}
+
+/* =========================
+   CONFETTI
+========================= */
+
+.confetti-layer{
+  position:fixed;
+
+  z-index:100;
+
+  inset:0;
+
+  overflow:hidden;
+
+  pointer-events:none;
+}
+
+.confetti{
+  position:absolute;
+
+  top:-20px;
+
+  width:7px;
+  height:12px;
+
+  border-radius:4px;
+
+  opacity:0;
+
+  animation:
+    confettiFall
+    var(--duration)
+    var(--delay)
+    cubic-bezier(.2,.7,.3,1)
+    forwards;
+}
+
+@keyframes confettiFall{
+
+  0%{
+    opacity:0;
+
+    transform:
+      translate3d(0,-20px,0)
+      rotate(0deg);
+  }
+
+  8%{
+    opacity:1;
+  }
+
+  100%{
+    opacity:0;
+
+    transform:
+      translate3d(
+        var(--drift),
+        110vh,
+        0
+      )
+      rotate(var(--rotation));
+  }
+}
+
+/* =========================
+   MOBILE ONLY
+========================= */
+
+@media (min-width:700px){
+
+  body::before{
+    content:"Mobile prototype";
+
+    position:fixed;
+    z-index:9999;
+    inset:0;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    background:#32145f;
+
+    color:#fff;
+    font-size:14px;
+  }
+
+  .app{
+    display:none;
+  }
+}
+
+@media (max-height:650px){
+
+  .scanner-content{
+    gap:15px;
+  }
+
+  .heart-holder{
+    width:105px;
+  }
+
+  .scanner{
+    width:min(63vw,265px);
+  }
+
+  .result-image{
+    max-height:40vh;
+  }
+
+  .result-title{
+    margin-bottom:18px;
+    font-size:22px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="app" id="app">
+
+  <div class="top-progress"></div>
+
+  <!-- =========================
+       SCANNER SCREEN
+  ========================== -->
+
+  <main class="screen scanner-screen">
+
+    <div class="scanner-content">
+
+      <!-- HEART IS COMPLETELY SEPARATE -->
+      <div class="heart-holder">
+        <img
+          src="https://i.ibb.co/MD75r8Wp/Adobe-Express-file.png"
+          alt="Heart"
+        >
+      </div>
+
+      <!-- SCANNER IS BELOW THE HEART -->
+      <div
+        class="scanner"
+        id="scanner"
+        aria-label="Fingerprint scanner"
+      >
+
+        <div class="scanner-ring"></div>
+
+        <div class="wave"></div>
+        <div class="wave"></div>
+        <div class="wave"></div>
+
+        <div class="fingerprint">
+
+          <svg viewBox="0 0 100 100">
+
+            <path d="M50 15c-19 0-34 15-34 34"/>
+            <path d="M50 22c-15 0-27 12-27 27"/>
+            <path d="M50 29c-11 0-20 9-20 20"/>
+            <path d="M50 36c-7 0-13 6-13 13"/>
+            <path d="M50 43c-3 0-6 3-6 6"/>
+
+            <path d="M50 15c19 0 34 15 34 34v7"/>
+            <path d="M50 22c15 0 27 12 27 27v12"/>
+            <path d="M50 29c11 0 20 9 20 20v15"/>
+            <path d="M50 36c7 0 13 6 13 13v18"/>
+            <path d="M50 43c3 0 6 3 6 6v20"/>
+
+            <path d="M35 55c0 11 7 19 15 19"/>
+            <path d="M42 55c0 7 3 12 8 12"/>
+            <path d="M65 55c0 14-6 25-15 30"/>
+            <path d="M72 55c0 19-8 31-22 38"/>
+            <path d="M28 55c0 17 8 28 22 35"/>
+
+          </svg>
+
+        </div>
+
+        <div
+          class="scan-zone"
+          id="scanZone"
+        ></div>
+
+        <div class="scan-progress">
+          <span id="scanProgress"></span>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+
+  <!-- =========================
+       RESULT SCREEN
+  ========================== -->
+
+  <section class="screen result-screen">
+
+    <!-- NO CARD AROUND TEXT -->
+    <div class="result-title">
+      CONGRATULATIONS, YOU ARE PREGNANT!
+    </div>
+
+    <!-- NO CARD AROUND TEST -->
+    <img
+      class="result-image"
+      src="https://i.ibb.co/bR1VKjTB/flat-design-of-a-positive-pregnancy-test-on-a-warm-background-vector.png"
+      alt="Positive pregnancy test"
+    >
+
+  </section>
+
+
+  <div
+    class="confetti-layer"
+    id="confetti"
+  ></div>
+
+</div>
+
+
+<script>
+
+const app =
+  document.getElementById("app");
+
+const scanZone =
+  document.getElementById("scanZone");
+
+const progress =
+  document.getElementById("scanProgress");
+
+const confetti =
+  document.getElementById("confetti");
+
+
+let scanning = false;
+let holding = false;
+
+let holdTimer = null;
+let scanTimer = null;
+let animationFrame = null;
+
+
+/* Hold before scanning */
+
+const HOLD_TIME = 420;
+
+
+/* Scan duration */
+
+const SCAN_TIME = 4200;
+
+
+/* =========================
+   HOLD
+========================= */
+
+function startHold(){
+
+  if(
+    scanning ||
+    holding ||
+    app.classList.contains("finished")
+  ){
+    return;
+  }
+
+  holding = true;
+
+  holdTimer =
+    setTimeout(() => {
+
+      if(holding){
+        startScan();
+      }
+
+    }, HOLD_TIME);
+}
+
+
+function cancelHold(){
+
+  holding = false;
+
+  if(holdTimer){
+
+    clearTimeout(holdTimer);
+
+    holdTimer = null;
+  }
+}
+
+
+/* =========================
+   START SCAN
+========================= */
+
+function startScan(){
+
+  if(scanning) return;
+
+  scanning = true;
+  holding = false;
+
+  app.classList.add("scanning");
+
+  const startTime =
+    performance.now();
+
+
+  function updateProgress(time){
+
+    if(!scanning) return;
+
+    const elapsed =
+      time - startTime;
+
+    const percentage =
+      Math.min(
+        elapsed / SCAN_TIME,
+        1
+      );
+
+    progress.style.width =
+      `${percentage * 100}%`;
+
+
+    if(percentage < 1){
+
+      animationFrame =
+        requestAnimationFrame(
+          updateProgress
+        );
+
+    }
+  }
+
+
+  animationFrame =
+    requestAnimationFrame(
+      updateProgress
+    );
+
+
+  scanTimer =
+    setTimeout(
+      finishScan,
+      SCAN_TIME
+    );
+}
+
+
+/* =========================
+   FINISH
+========================= */
+
+function finishScan(){
+
+  if(!scanning) return;
+
+  scanning = false;
+
+  if(scanTimer){
+
+    clearTimeout(scanTimer);
+
+    scanTimer = null;
+  }
+
+
+  if(animationFrame){
+
+    cancelAnimationFrame(
+      animationFrame
+    );
+  }
+
+
+  progress.style.width = "100%";
+
+
+  setTimeout(() => {
+
+    app.classList.remove(
+      "scanning"
+    );
+
+    app.classList.add(
+      "finished"
+    );
+
+    launchConfetti();
+
+  },300);
+}
+
+
+/* =========================
+   TOUCH
+========================= */
+
+scanZone.addEventListener(
+  "touchstart",
+  event => {
+
+    event.preventDefault();
+
+    startHold();
+
+  },
+  {passive:false}
+);
+
+
+scanZone.addEventListener(
+  "touchend",
+  event => {
+
+    event.preventDefault();
+
+    if(!scanning){
+      cancelHold();
+    }
+
+  },
+  {passive:false}
+);
+
+
+scanZone.addEventListener(
+  "touchcancel",
+  () => {
+
+    if(!scanning){
+      cancelHold();
+    }
+
+  }
+);
+
+
+/* =========================
+   MOUSE
+========================= */
+
+scanZone.addEventListener(
+  "mousedown",
+  event => {
+
+    event.preventDefault();
+
+    startHold();
+
+  }
+);
+
+
+window.addEventListener(
+  "mouseup",
+  () => {
+
+    if(!scanning){
+      cancelHold();
+    }
+
+  }
+);
+
+
+/* =========================
+   POINTER
+========================= */
+
+scanZone.addEventListener(
+  "pointerdown",
+  event => {
+
+    if(
+      event.pointerType === "touch" ||
+      event.pointerType === "pen"
+    ){
+
+      startHold();
+
+    }
+
+  }
+);
+
+
+scanZone.addEventListener(
+  "pointerup",
+  () => {
+
+    if(!scanning){
+      cancelHold();
+    }
+
+  }
+);
+
+
+scanZone.addEventListener(
+  "pointercancel",
+  () => {
+
+    if(!scanning){
+      cancelHold();
+    }
+
+  }
+);
+
+
+/* =========================
+   CONFETTI
+========================= */
+
+function launchConfetti(){
+
+  confetti.innerHTML = "";
+
+  const colors = [
+
+    "#f29ac3",
+    "#ffffff",
+    "#d7b7ff",
+    "#a86ddd",
+    "#efc4dd",
+    "#cdb1f2"
+
+  ];
+
+  const count = 100;
+
+
+  for(
+    let i = 0;
+    i < count;
+    i++
+  ){
+
+    const piece =
+      document.createElement("span");
+
+
+    piece.className =
+      "confetti";
+
+
+    const left =
+      Math.random() * 100;
+
+    const duration =
+      2.8 +
+      Math.random() * 2.8;
+
+    const delay =
+      Math.random() * .65;
+
+    const drift =
+      (Math.random() - .5) * 220;
+
+    const rotation =
+      (Math.random() - .5) * 1000;
+
+
+    piece.style.left =
+      `${left}%`;
+
+    piece.style.background =
+      colors[
+        Math.floor(
+          Math.random() *
+          colors.length
+        )
+      ];
+
+
+    piece.style.setProperty(
+      "--duration",
+      `${duration}s`
+    );
+
+    piece.style.setProperty(
+      "--delay",
+      `${delay}s`
+    );
+
+    piece.style.setProperty(
+      "--drift",
+      `${drift}px`
+    );
+
+    piece.style.setProperty(
+      "--rotation",
+      `${rotation}deg`
+    );
+
+
+    confetti.appendChild(piece);
+  }
+
+
+  setTimeout(
+    () => {
+      confetti.innerHTML = "";
+    },
+    6500
+  );
+}
+
+</script>
+
+</body>
+</html>
